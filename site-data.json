@@ -1,0 +1,32 @@
+{
+  "packages": [
+    {
+      "name": "Silver",
+      "price": "₹19,999",
+      "features": [
+        "Photography",
+        "Traditional Video",
+        "Basic Album"
+      ]
+    },
+    {
+      "name": "Gold",
+      "price": "₹34,999",
+      "features": [
+        "Photography",
+        "Cinematic Video",
+        "Premium Album"
+      ]
+    },
+    {
+      "name": "Premium",
+      "price": "₹49,999",
+      "features": [
+        "Photo + Cinematic Video",
+        "Premium Album",
+        "Pre-Wedding Coverage"
+      ]
+    }
+  ],
+  "gallery": []
+}
