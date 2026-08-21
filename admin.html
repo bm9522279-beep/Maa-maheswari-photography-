@@ -1,37 +1,124 @@
-<!DOCTYPE html><html lang="en"><head>
-<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
-<title>Maa Maheswari Admin</title><link rel="stylesheet" href="style.css">
+<!doctype html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Maa Maheswari Photography — Admin</title>
+<link rel="stylesheet" href="style.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
-body{min-height:100vh;background:#090909;color:#fff;padding:20px}.wrap{max-width:850px;margin:auto}
-.box{width:min(400px,100%);margin:10vh auto;background:#151515;border:1px solid #4a3b23;border-radius:14px;padding:28px}
-h1,h2{color:#d9ad55}.box h1{text-align:center}.box p{text-align:center;color:#aaa}
-button{cursor:pointer}.login-btn{width:100%;border:0;background:#d9ad55;color:#111;padding:13px;border-radius:6px;font-weight:700;font-size:16px}
-.err{color:#ff8b8b;text-align:center;display:none}.back{display:block;text-align:center;margin-top:18px;color:#d9ad55}
-.panel{max-width:850px;margin:auto}.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px}
-.card{background:#151515;border:1px solid #4a3b23;border-radius:14px;padding:20px;margin-bottom:18px}
-.pkg{border:1px solid #332d20;padding:14px;border-radius:10px;margin:12px 0}.danger{background:#9b3333!important;color:#fff!important}
-.note{color:#aaa;line-height:1.6}
-</style></head><body>
-<div id="login" class="box"><h1>🔐 Admin Login</h1><p>Maa Maheswari Photography</p>
-<form id="form"><input id="u" placeholder="Username" required><input id="p" type="password" placeholder="Password" required>
-<button class="login-btn">Login</button><div id="err" class="err">Wrong username or password</div></form>
-<a class="back" href="index.html">← Back to Home</a></div>
+body{padding:20px}.wrap{max-width:950px;margin:auto}.box{background:#151515ee;border:1px solid #4a3b23;border-radius:14px;padding:20px;margin:18px 0}
+input,textarea{width:100%;box-sizing:border-box;background:#111;color:#fff;border:1px solid #4a3d29;border-radius:6px;padding:11px;margin:6px 0 12px}
+button,.btn{background:#d9ad55;color:#111;border:0;padding:10px 16px;border-radius:6px;font-weight:700;cursor:pointer;text-decoration:none;display:inline-block}
+.row,.gcard{border:1px solid #332d20;padding:12px;border-radius:8px;margin:12px 0}.ggrid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.gcard img{width:100%;aspect-ratio:4/3;object-fit:cover}.danger{background:#b33;color:#fff}.note{color:#aaa}
+@media(max-width:700px){.ggrid{grid-template-columns:1fr}}
+</style></head><body><div class="wrap">
 
-<div id="dashboard" class="panel" style="display:none"><div class="top"><h1>Admin Panel</h1><button class="btn" id="logout">Logout</button></div>
-<div class="card"><h2>Pricing</h2><p class="note">Edit packages below. Changes are saved only in this browser because GitHub Pages cannot write files back to the repository.</p>
-<div id="packages"></div><button class="btn" id="add">+ Add Package</button> <button class="btn" id="save">Save</button></div>
-<div class="card"><h2>Gallery Preview</h2><p class="note">You can preview selected photos here. Permanent public uploads need a server/storage service.</p>
-<input id="photos" type="file" accept="image/*" multiple><div id="preview" class="gallery" style="margin-top:14px"></div></div>
+<div id="login" class="box" style="max-width:420px;margin:8vh auto">
+<img class="site-logo" src="logo.png"><h1>🔐 Admin Login</h1>
+<p class="note">Email + password from Supabase Authentication.</p>
+<form id="loginForm"><input id="email" type="email" placeholder="Email" required>
+<input id="password" type="password" placeholder="Password" required>
+<button id="loginBtn" style="width:100%">Login</button><p id="loginMsg"></p></form>
+<p><a class="btn" href="index.html">← Home</a></p>
 </div>
+
+<div id="app" style="display:none">
+<h1>Maa Maheswari Photography — Admin</h1><p id="who" class="note"></p>
+<button id="logout">Logout</button> <a class="btn" href="index.html">View Website</a>
+
+<div class="box"><h2>Pricing Packages</h2><div id="packages"></div>
+<button id="add">+ Add Package</button> <button id="save">Save Packages</button><p id="packageMsg"></p></div>
+
+<div class="box"><h2>Upload Gallery Photo</h2>
+<input id="photo" type="file" accept="image/jpeg,image/png,image/webp">
+<input id="title" placeholder="Photo title (optional)">
+<button id="upload">Upload Photo</button><p id="uploadMsg"></p></div>
+
+<div class="box"><h2>Gallery</h2><div id="gallery" class="ggrid"></div></div>
+
+<div class="box"><h2>New Admin User</h2>
+<p class="note">Create the new user in Supabase → Authentication → Users → Add user. Then add that user's email to the admins table using SETUP.md. The new user can then login here with their own email/password.</p></div>
+</div></div>
+
 <script>
-const USER='admin',PASS='Maa@1234';
-const login=document.getElementById('login'),dash=document.getElementById('dashboard');
-function show(){login.style.display='none';dash.style.display='block';render()}
-if(sessionStorage.getItem('mm_admin')==='1')show();
-document.getElementById('form').onsubmit=e=>{e.preventDefault();if(u.value===USER&&p.value===PASS){sessionStorage.setItem('mm_admin','1');show()}else err.style.display='block'};
-const defaults={packages:[{name:'Silver',price:'₹19,999',features:['Photography','Traditional Video','Basic Album']},{name:'Gold',price:'₹34,999',features:['Photography','Cinematic Video','Premium Album']},{name:'Premium',price:'₹49,999',features:['Photo + Cinematic Video','Premium Album','Pre-Wedding Coverage']}]};
-let data=JSON.parse(localStorage.getItem('mm_data')||'null')||defaults;
-function render(){packages.innerHTML='';data.packages.forEach((x,i)=>{let d=document.createElement('div');d.className='pkg';d.innerHTML='<input placeholder="Package" value="'+x.name+'"><input placeholder="Price" value="'+x.price+'"><input placeholder="Features comma separated" value="'+(x.features||[]).join(', ')+'"><button class="btn danger">Delete</button>';let a=d.querySelectorAll('input');a[0].oninput=()=>x.name=a[0].value;a[1].oninput=()=>x.price=a[1].value;a[2].oninput=()=>x.features=a[2].value.split(',').map(v=>v.trim()).filter(Boolean);d.querySelector('button').onclick=()=>{data.packages.splice(i,1);render()};packages.appendChild(d)})}
-add.onclick=()=>{data.packages.push({name:'New Package',price:'₹0',features:[]});render()};save.onclick=()=>{localStorage.setItem('mm_data',JSON.stringify(data));alert('Saved on this device.')};logout.onclick=()=>{sessionStorage.removeItem('mm_admin');location.href='index.html'};
-photos.onchange=e=>{preview.innerHTML='';[...e.target.files].forEach(f=>{let im=document.createElement('img');im.src=URL.createObjectURL(f);im.style.width='100%';im.style.aspectRatio='4/3';im.style.objectFit='cover';preview.appendChild(im)})};
+const sb=window.supabase.createClient("https://yohmunklwhaiagezhyju.supabase.co","sb_publishable_tlcx2L7Z8ur2mDzT532A5g_2YoD2CKT");
+
+async function isAdmin(){
+ const {data,error}=await sb.rpc("is_admin");
+ return !error && data===true;
+}
+function showApp(user){
+ document.getElementById("login").style.display="none";
+ document.getElementById("app").style.display="block";
+ document.getElementById("who").textContent="Logged in: "+user.email;
+}
+async function boot(){
+ const {data}=await sb.auth.getSession();
+ if(!data.session) return;
+ if(!(await isAdmin())){await sb.auth.signOut();return;}
+ showApp(data.session.user); await loadPackages(); await loadGallery();
+}
+document.getElementById("loginForm").onsubmit=async function(e){
+ e.preventDefault(); loginBtn.disabled=true; loginMsg.textContent="";
+ const {data,error}=await sb.auth.signInWithPassword({email:email.value.trim(),password:password.value});
+ loginBtn.disabled=false;
+ if(error){loginMsg.textContent=error.message;return;}
+ if(!(await isAdmin())){await sb.auth.signOut();loginMsg.textContent="This user is not an approved admin.";return;}
+ showApp(data.user); await loadPackages(); await loadGallery();
+};
+document.getElementById("logout").onclick=async()=>{await sb.auth.signOut();location.reload();};
+
+let packagesData=[];
+async function loadPackages(){
+ const {data,error}=await sb.from("site_content").select("packages").eq("id",1).single();
+ if(error){packageMsg.textContent=error.message;return;}
+ packagesData=data.packages||[]; renderPackages();
+}
+function renderPackages(){
+ const root=document.getElementById("packages");root.innerHTML="";
+ packagesData.forEach((p,i)=>{
+  const r=document.createElement("div");r.className="row";
+  r.innerHTML="<input class='name' placeholder='Package name'><input class='price' placeholder='Price'><textarea class='features' rows='4' placeholder='One feature per line'></textarea><button class='danger'>Delete</button>";
+  r.querySelector(".name").value=p.name||"";r.querySelector(".price").value=p.price||"";r.querySelector(".features").value=(p.features||[]).join("\n");
+  r.querySelector(".danger").onclick=()=>{packagesData.splice(i,1);renderPackages();};
+  root.appendChild(r);
+ });
+}
+document.getElementById("add").onclick=()=>{packagesData.push({name:"New Package",price:"₹0",features:[]});renderPackages();};
+document.getElementById("save").onclick=async()=>{
+ packagesData=[...document.querySelectorAll("#packages .row")].map(r=>({
+  name:r.querySelector(".name").value.trim(),
+  price:r.querySelector(".price").value.trim(),
+  features:r.querySelector(".features").value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean)
+ }));
+ const {error}=await sb.from("site_content").update({packages:packagesData}).eq("id",1);
+ packageMsg.textContent=error?error.message:"Packages saved online.";
+};
+
+document.getElementById("upload").onclick=async()=>{
+ const f=document.getElementById("photo").files[0];
+ if(!f)return uploadMsg.textContent="Choose a photo first.";
+ if(f.size>10*1024*1024)return uploadMsg.textContent="Maximum 10MB.";
+ const ext=(f.name.split(".").pop()||"jpg").toLowerCase();
+ const path=Date.now()+"-"+crypto.randomUUID()+"."+ext;
+ const {error:e}=await sb.storage.from("gallery").upload(path,f,{contentType:f.type});
+ if(e)return uploadMsg.textContent=e.message;
+ const {error:d}=await sb.from("gallery").insert({file_path:path,title:document.getElementById("title").value.trim()});
+ if(d){await sb.storage.from("gallery").remove([path]);return uploadMsg.textContent=d.message;}
+ document.getElementById("photo").value="";document.getElementById("title").value="";
+ uploadMsg.textContent="Photo uploaded successfully.";await loadGallery();
+};
+
+async function loadGallery(){
+ const {data,error}=await sb.from("gallery").select("id,file_path,title").order("created_at",{ascending:false});
+ const root=document.getElementById("gallery");root.innerHTML="";
+ if(error){root.innerHTML="<p>"+error.message+"</p>";return;}
+ (data||[]).forEach(p=>{
+  const c=document.createElement("div");c.className="gcard";
+  const img=document.createElement("img");img.src=sb.storage.from("gallery").getPublicUrl(p.file_path).data.publicUrl;img.alt=p.title||"";
+  const t=document.createElement("p");t.textContent=p.title||"";
+  const b=document.createElement("button");b.className="danger";b.textContent="Delete";
+  b.onclick=async()=>{if(!confirm("Delete this photo?"))return;await sb.storage.from("gallery").remove([p.file_path]);await sb.from("gallery").delete().eq("id",p.id);loadGallery();};
+  c.append(img,t,b);root.appendChild(c);
+ });
+}
+boot();
 </script></body></html>

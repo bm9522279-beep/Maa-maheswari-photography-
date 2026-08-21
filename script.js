@@ -1,68 +1,49 @@
-document.getElementById('bookingForm').addEventListener('submit',function(e){
+const SUPABASE_URL="https://yohmunklwhaiagezhyju.supabase.co";
+const SUPABASE_KEY="sb_publishable_tlcx2L7Z8ur2mDzT532A5g_2YoD2CKT";
+const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+
+document.getElementById("bookingForm")?.addEventListener("submit",function(e){
  e.preventDefault();
- const n=document.getElementById('name').value;
- const p=document.getElementById('phone').value;
- const ev=document.getElementById('event').value;
- const d=document.getElementById('date').value;
- const m=document.getElementById('message').value;
- const text=`Hello Maa Maheswari Photography, I want to book a ${ev}. Name: ${n}, Phone: ${p}, Date: ${d}, Message: ${m}`;
- window.open('https://wa.me/918144129644?text='+encodeURIComponent(text),'_blank');
+ const n=document.getElementById("name").value,p=document.getElementById("phone").value,
+ ev=document.getElementById("event").value,d=document.getElementById("date").value,
+ m=document.getElementById("message").value;
+ window.open("https://wa.me/918144129644?text="+encodeURIComponent(
+ `Hello Maa Maheswari Photography, I want to book a ${ev}. Name: ${n}, Phone: ${p}, Date: ${d}, Message: ${m}`),"_blank");
 });
+
 async function loadSiteData(){
-  const galleryGrid=document.getElementById('galleryGrid');
-  const galleryNote=document.getElementById('galleryNote');
-  const pricingGrid=document.getElementById('pricingGrid');
-  try{
-    const res=await fetch('site-data.json?ts='+Date.now(),{cache:'no-store'});
-    if(!res.ok) throw new Error('data unavailable');
-    const data=await res.json();
+ try{
+  const {data,error}=await sb.from("site_content").select("packages").eq("id",1).single();
+  if(error) throw error;
+  const pg=document.getElementById("pricingGrid");
+  pg.innerHTML="";
+  (data.packages||[]).forEach((p,i)=>{
+   const c=document.createElement("div"); c.className="price"+(i===1?" featured":"");
+   c.innerHTML="<h3></h3><strong></strong><p></p><a class='btn' href='#booking'>Book</a>";
+   c.querySelector("h3").textContent=p.name||"Package";
+   c.querySelector("strong").textContent=p.price||"";
+   c.querySelector("p").textContent=(p.features||[]).join(" • ");
+   pg.appendChild(c);
+  });
 
-    if(galleryGrid){
-      const photos=Array.isArray(data.gallery)?data.gallery:[];
-      galleryGrid.innerHTML='';
-      if(!photos.length){
-        galleryGrid.innerHTML='<div class="photo">No photos uploaded yet.</div>';
-      }else{
-        photos.slice().reverse().forEach(item=>{
-          const card=document.createElement('div');
-          card.className='photo gallery-photo';
-          const img=document.createElement('img');
-          img.src=item.file;
-          img.alt=item.title||'Maa Maheswari Photography';
-          img.loading='lazy';
-          card.appendChild(img);
-          if(item.title){
-            const cap=document.createElement('div');
-            cap.className='gallery-title';
-            cap.textContent=item.title;
-            card.appendChild(cap);
-          }
-          galleryGrid.appendChild(card);
-        });
-      }
-      if(galleryNote) galleryNote.textContent='Photos updated from Admin panel.';
-    }
-
-    if(pricingGrid){
-      const packages=Array.isArray(data.packages)?data.packages:[];
-      pricingGrid.innerHTML='';
-      packages.forEach((pkg,i)=>{
-        const card=document.createElement('div');
-        card.className='price'+(i===1?' featured':'');
-        const features=Array.isArray(pkg.features)?pkg.features:[];
-        card.innerHTML='<h3></h3><strong></strong><p></p><a class="btn" href="#booking">Book</a>';
-        card.querySelector('h3').textContent=pkg.name||'Package';
-        card.querySelector('strong').textContent=pkg.price||'';
-        card.querySelector('p').innerHTML=features.map(x=>escapeHtml(x)).join('<br>');
-        pricingGrid.appendChild(card);
-      });
-    }
-  }catch(e){
-    if(pricingGrid) pricingGrid.innerHTML='<div class="price"><h3>Pricing unavailable</h3></div>';
-    if(galleryGrid) galleryGrid.innerHTML='<div class="photo">Gallery unavailable.</div>';
-  }
+  const {data:photos,error:ge}=await sb.from("gallery").select("file_path,title").order("created_at",{ascending:false});
+  if(ge) throw ge;
+  const gg=document.getElementById("galleryGrid"); gg.innerHTML="";
+  if(!photos.length) gg.innerHTML="<div class='photo'>No photos uploaded yet.</div>";
+  photos.forEach(p=>{
+   const c=document.createElement("div"); c.className="photo gallery-photo";
+   const im=document.createElement("img");
+   im.src=sb.storage.from("gallery").getPublicUrl(p.file_path).data.publicUrl;
+   im.alt=p.title||"Maa Maheswari Photography"; im.loading="lazy";
+   c.appendChild(im);
+   if(p.title){const t=document.createElement("div");t.className="gallery-title";t.textContent=p.title;c.appendChild(t);}
+   gg.appendChild(c);
+  });
+  document.getElementById("galleryNote").textContent="Photos and pricing are updated from Admin panel.";
+ }catch(e){
+  console.error(e);
+  document.getElementById("pricingGrid").innerHTML="<div class='price'><h3>Pricing unavailable</h3></div>";
+  document.getElementById("galleryGrid").innerHTML="<div class='photo'>Gallery unavailable.</div>";
+ }
 }
-function escapeHtml(s){
-  return String(s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[m]));
-}
-document.addEventListener('DOMContentLoaded',loadSiteData);
+document.addEventListener("DOMContentLoaded",loadSiteData);
