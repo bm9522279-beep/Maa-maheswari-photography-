@@ -1,0 +1,37 @@
+<!DOCTYPE html><html lang="en"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Maa Maheswari Admin</title><link rel="stylesheet" href="style.css">
+<style>
+body{min-height:100vh;background:#090909;color:#fff;padding:20px}.wrap{max-width:850px;margin:auto}
+.box{width:min(400px,100%);margin:10vh auto;background:#151515;border:1px solid #4a3b23;border-radius:14px;padding:28px}
+h1,h2{color:#d9ad55}.box h1{text-align:center}.box p{text-align:center;color:#aaa}
+button{cursor:pointer}.login-btn{width:100%;border:0;background:#d9ad55;color:#111;padding:13px;border-radius:6px;font-weight:700;font-size:16px}
+.err{color:#ff8b8b;text-align:center;display:none}.back{display:block;text-align:center;margin-top:18px;color:#d9ad55}
+.panel{max-width:850px;margin:auto}.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px}
+.card{background:#151515;border:1px solid #4a3b23;border-radius:14px;padding:20px;margin-bottom:18px}
+.pkg{border:1px solid #332d20;padding:14px;border-radius:10px;margin:12px 0}.danger{background:#9b3333!important;color:#fff!important}
+.note{color:#aaa;line-height:1.6}
+</style></head><body>
+<div id="login" class="box"><h1>🔐 Admin Login</h1><p>Maa Maheswari Photography</p>
+<form id="form"><input id="u" placeholder="Username" required><input id="p" type="password" placeholder="Password" required>
+<button class="login-btn">Login</button><div id="err" class="err">Wrong username or password</div></form>
+<a class="back" href="index.html">← Back to Home</a></div>
+
+<div id="dashboard" class="panel" style="display:none"><div class="top"><h1>Admin Panel</h1><button class="btn" id="logout">Logout</button></div>
+<div class="card"><h2>Pricing</h2><p class="note">Edit packages below. Changes are saved only in this browser because GitHub Pages cannot write files back to the repository.</p>
+<div id="packages"></div><button class="btn" id="add">+ Add Package</button> <button class="btn" id="save">Save</button></div>
+<div class="card"><h2>Gallery Preview</h2><p class="note">You can preview selected photos here. Permanent public uploads need a server/storage service.</p>
+<input id="photos" type="file" accept="image/*" multiple><div id="preview" class="gallery" style="margin-top:14px"></div></div>
+</div>
+<script>
+const USER='admin',PASS='Maa@1234';
+const login=document.getElementById('login'),dash=document.getElementById('dashboard');
+function show(){login.style.display='none';dash.style.display='block';render()}
+if(sessionStorage.getItem('mm_admin')==='1')show();
+document.getElementById('form').onsubmit=e=>{e.preventDefault();if(u.value===USER&&p.value===PASS){sessionStorage.setItem('mm_admin','1');show()}else err.style.display='block'};
+const defaults={packages:[{name:'Silver',price:'₹19,999',features:['Photography','Traditional Video','Basic Album']},{name:'Gold',price:'₹34,999',features:['Photography','Cinematic Video','Premium Album']},{name:'Premium',price:'₹49,999',features:['Photo + Cinematic Video','Premium Album','Pre-Wedding Coverage']}]};
+let data=JSON.parse(localStorage.getItem('mm_data')||'null')||defaults;
+function render(){packages.innerHTML='';data.packages.forEach((x,i)=>{let d=document.createElement('div');d.className='pkg';d.innerHTML='<input placeholder="Package" value="'+x.name+'"><input placeholder="Price" value="'+x.price+'"><input placeholder="Features comma separated" value="'+(x.features||[]).join(', ')+'"><button class="btn danger">Delete</button>';let a=d.querySelectorAll('input');a[0].oninput=()=>x.name=a[0].value;a[1].oninput=()=>x.price=a[1].value;a[2].oninput=()=>x.features=a[2].value.split(',').map(v=>v.trim()).filter(Boolean);d.querySelector('button').onclick=()=>{data.packages.splice(i,1);render()};packages.appendChild(d)})}
+add.onclick=()=>{data.packages.push({name:'New Package',price:'₹0',features:[]});render()};save.onclick=()=>{localStorage.setItem('mm_data',JSON.stringify(data));alert('Saved on this device.')};logout.onclick=()=>{sessionStorage.removeItem('mm_admin');location.href='index.html'};
+photos.onchange=e=>{preview.innerHTML='';[...e.target.files].forEach(f=>{let im=document.createElement('img');im.src=URL.createObjectURL(f);im.style.width='100%';im.style.aspectRatio='4/3';im.style.objectFit='cover';preview.appendChild(im)})};
+</script></body></html>
